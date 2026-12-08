@@ -15,6 +15,12 @@ Flask + MySQL e-commerce demonstration for CBSE Class XII Informatics Practices.
 
 Demo admin: `admin@shopsphere.demo` / `ChangeMe123!`. Set ADMIN_PASSWORD before running seed.py and change it before sharing. Payment options are simulation labels only; no payment credentials or real payments are processed.
 
+## Updated storefront
+- Dedicated Jinja HTML document shell in `templates/base.html` with semantic navigation, responsive search, bag count and footer.
+- Flipkart/Amazon-inspired shopping layout with responsive product cards, category tiles, promotional hero, and product-specific seeded photos.
+- Product images are stored as per-item image URLs in MySQL; `seed.py` assigns a distinct Unsplash photo to each of the 40 demo items and avoids duplicate seeding.
+- `static/shop.js` adds lazy image loading and small storefront interactions.
+
 ## Included
 - Customer registration/login, searchable catalogue, product details, session cart and order history.
 - Stock-aware transactional checkout.
