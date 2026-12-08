@@ -1,6 +1,6 @@
 import os,io,uuid
 from functools import wraps
-from flask import Flask,request,redirect,url_for,session,flash,render_template_string,send_file
+from flask import Flask,request,redirect,url_for,session,flash,render_template,render_template_string,send_file
 from werkzeug.security import generate_password_hash,check_password_hash
 import mysql.connector,pandas as pd,matplotlib
 matplotlib.use("Agg")
@@ -26,15 +26,14 @@ def admin(f):
   if session.get("role")!="admin":return redirect(url_for("signin"))
   return f(*a,**kw)
  return w
-BASE="""<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{{ title }} · ShopSphere</title><link href='https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@700;800&display=swap' rel=stylesheet><link rel=stylesheet href=/static/style.css></head><body><header><a class=logo href=/>◈ ShopSphere<span>.</span></a><nav><a href=/products>Discover</a>{% if session.get('uid') %}<a href=/account>My orders</a>{% if session.get('role')=='admin' %}<a href=/admin>Admin</a>{% endif %}<a href=/logout>Log out</a>{% else %}<a href=/login>Sign in</a><a href=/register>Join</a>{% endif %}<a href=/cart>Bag ({{ bag }})</a></nav></header>{% for cat,msg in get_flashed_messages(with_categories=true) %}<div class='flash {{cat}}'>{{msg}}</div>{% endfor %}<main>{{ body|safe }}</main><footer>ShopSphere · Thoughtful finds. Better everyday.<small>Educational demonstration · No real payments processed</small></footer></body></html>"""
 def page(body,title="ShopSphere",**ctx):
- return render_template_string(BASE,body=render_template_string(body,**ctx),title=title,bag=sum(x["qty"] for x in session.get("cart",{}).values()))
+ return render_template("base.html",body=render_template_string(body,**ctx),title=title,bag=sum(x["qty"] for x in session.get("cart",{}).values()))
 CARD="""<div class=grid>{% for p in products %}<article class=card><a href='/product/{{p.product_id}}'><img src='{{p.image_url or "https://placehold.co/600x600?text=ShopSphere"}}' onerror=\"this.src='https://placehold.co/600x600?text=ShopSphere'\"><div><small>{{p.category_name}}</small><h3>{{p.product_name}}</h3><b>₹{{'%.2f'|format(p.price*(1-p.discount/100))}}</b><p>{{p.stock_quantity}} available</p></div></a><form method=post action='/cart/add/{{p.product_id}}'><button {% if not p.stock_quantity %}disabled{% endif %}>+ Add to bag</button></form></article>{% else %}<p>No products found.</p>{% endfor %}</div>"""
 @app.get("/")
 def home():
  p=q("SELECT p.*,c.category_name FROM products p JOIN categories c USING(category_id) WHERE active=1 ORDER BY featured DESC,product_id DESC LIMIT 12")
  cats=q("SELECT * FROM categories")
- return page("""<section class=hero><div><small>THE EVERYDAY EDIT · 2026</small><h1>Good things.<br><em>Better living.</em></h1><p>Discover considered essentials, fresh technology and little upgrades that make a difference.</p><a class=btn href=/products>Explore collection ↗</a></div><div class=art>✳</div></section><section class=section><small>HANDPICKED FOR YOU</small><h2>Featured finds</h2>"""+CARD+"""</section><section class=section><h2>Shop by category</h2>{% for c in cats %}<a class=chip href='/products?category={{c.category_id}}'>{{c.category_name}} ↗</a>{% endfor %}</section>""",products=p,cats=cats)
+ return page("""<section class=hero><div class=hero-copy><small>THE EVERYDAY EDIT · 2026</small><h1>Find your next<br><em>favourite thing.</em></h1><p>Discover tech, style and everyday essentials — handpicked for better living, at prices worth exploring.</p><a class=btn href=/products>Shop the collection ↗</a><div class=hero-proof>✦ Curated finds　 ✓ Demo checkout　 ↗ Fresh discoveries</div></div><div class=hero-art><div class=art-card art-one>✳</div><div class=art-card art-two>◈</div><div class=art-card art-three>✦</div></div></section><section class=section><small>HANDPICKED FOR YOU</small><h2>Featured finds</h2>"""+CARD+"""</section><section class=section><div class=section-heading><div><small>EXPLORE THE RANGE</small><h2>Shop by category</h2></div><a href=/products>View everything ↗</a></div><div class=category-grid>{% for c in cats %}<a class=category-tile href='/products?category={{c.category_id}}'><span>✦</span><b>{{c.category_name}}</b><small>Explore ↗</small></a>{% endfor %}</div></section>""",products=p,cats=cats)
 @app.get("/products")
 def products():
  term=request.args.get("q","");cat=request.args.get("category","");sql="SELECT p.*,c.category_name FROM products p JOIN categories c USING(category_id) WHERE p.active=1";a=[]
